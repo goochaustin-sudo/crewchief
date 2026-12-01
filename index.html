@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel Check</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0f17">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b0f17; color: #e8edf5; margin: 0; padding: 16px 16px 90px; }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; min-height: 40px; }
+  header.centered { justify-content: center; }
+  h1 { font-size: 22px; margin: 0; }
+  header.centered h1 { text-align: center; width: 100%; }
+  button { background: #1d2a40; color: #e8edf5; border: 1px solid #33435e; border-radius: 10px; padding: 10px 14px; font-size: 16px; }
+  .card { background: #121a2a; border: 1px solid #263145; border-radius: 14px; padding: 16px; margin-top: 14px; }
+  label { display: block; font-size: 14px; color: #a9b6cc; margin-top: 12px; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 16px; color: #e8edf5; margin-top: 14px; }
+  .check input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+  .hint { font-size: 12px; color: #8a97ab; margin-top: 6px; }
+  input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 18px; background: #0f1522; color: #e8edf5; border: 1px solid #263145; border-radius: 10px; margin-top: 4px; }
+  input.ro { color: #a9b6cc; background: #0b1220; }
+  textarea { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; background: #0f1522; color: #e8edf5; border: 1px solid #263145; border-radius: 10px; margin-top: 4px; font-family: inherit; resize: vertical; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1f2a3e; font-size: 18px; }
+  .row:last-child { border-bottom: none; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .vals { display: flex; gap: 12px; align-items: baseline; }
+  .dur { font-size: 15px; color: #a9b6cc; font-weight: normal; }
+  .timer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  #clock { font-size: 36px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  #swBtn { min-width: 110px; font-size: 18px; }
+  #swBtn.running { background: #5a1f25; border-color: #7a2d36; }
+  .warn { color: #ffb84d; font-size: 14px; margin-top: 10px; }
+  .err { color: #ff6b6b; font-size: 14px; margin-top: 10px; }
+  .ok { color: #7bd88f; font-size: 16px; margin-top: 12px; font-weight: 600; }
+  .bad { color: #ff6b6b; font-size: 16px; margin-top: 12px; font-weight: 600; }
+  .info { color: #a9b6cc; font-size: 14px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .disc { font-size: 12px; color: #8a97ab; margin-top: 16px; }
+  .placeholder { font-size: 16px; color: #a9b6cc; margin-top: 14px; }
+  .sub { font-size: 13px; color: #7f8ca3; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .topRow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .topRow label { margin-top: 0; }
+  .topRow button { white-space: nowrap; }
+  .tq { background: #0f1522; border: 1px solid #263145; border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .tqHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .tqHead button { padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+  .tqLabel { display: flex; align-items: center; gap: 6px; }
+  .tqTitle { width: 150px; margin-top: 0; padding: 6px 8px; font-size: 15px; font-weight: 600; }
+  .tqSum { flex: 1; font-size: 15px; font-weight: 600; color: #e8edf5; font-variant-numeric: tabular-nums; }
+  .tqRow label { font-size: 13px; }
+  .tqRow input { padding: 8px; font-size: 16px; }
+  .tqRow .info { font-size: 13px; }
+  .tqFoot { margin-top: 12px; padding-top: 10px; border-top: 1px solid #1f2a3e; display: flex; justify-content: flex-end; }
+  .tqDel { color: #ff6b6b; border-color: #5a1f25; background: #1a1116; font-size: 14px; padding: 6px 10px; }
+  .btns { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* Bottom tab bar */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #0f1522; border-top: 1px solid #263145; display: flex; justify-content: space-around; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+  nav.tabs button { background: none; border: none; color: #7f8ca3; font-size: 15px; padding: 8px 12px; min-width: 96px; border-radius: 10px; }
+  nav.tabs button.active { color: #e8edf5; background: #1d2a40; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="appHeader">
+    <h1 id="pageTitle">Fuel Check</h1>
+    <button id="gearBtn" aria-label="Settings">⚙</button>
+  </header>
+
+  <!-- ========== FUEL CHECK SCREEN ========== -->
+  <section id="screen-fuel">
+
+    <!-- SETTINGS -->
+    <div id="settings" class="card hidden">
+      <strong>Settings</strong>
+      <label>VFR reserve (minutes)
+        <input id="setVfr" type="text" inputmode="decimal">
+      </label>
+      <label>IFR reserve (minutes)
+        <input id="setIfr" type="text" inputmode="decimal">
+      </label>
+      <label class="check">
+        <input id="setManual" type="checkbox">
+        Manual Fuel check
+      </label>
+      <div class="hint">Checked: enter sample time manually. Unchecked: the stopwatch sets sample time.</div>
+      <div id="setErr" class="err"></div>
+      <div class="btns">
+        <button id="saveSettings">Save</button>
+        <button id="closeSettings">Close</button>
+      </div>
+    </div>
+
+    <!-- INPUTS -->
+    <div class="card">
+      <div id="swSection">
+        <div class="timer">
+          <span id="clock">00:00</span>
+          <button id="swBtn">Start</button>
+        </div>
+        <div id="swWarn" class="warn"></div>
+      </div>
+
+      <label>Start fuel (Lbs)
+        <input id="start" type="text" inputmode="decimal">
+      </label>
+      <label>End fuel (Lbs)
+        <input id="end" type="text" inputmode="decimal">
+      </label>
+      <label id="minsWrap" class="hidden">Sample elapsed time (minutes)
+        <input id="mins" type="text" inputmode="decimal">
+      </label>
+
+      <label>Total fuel on board (Lbs)
+        <input id="total" type="text" inputmode="decimal" placeholder="Use if externals installed">
+      </label>
+
+      <div id="warn" class="warn"></div>
+      <div id="err" class="err"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="card">
+      <div class="row"><span>Burn rate per hour</span><b id="burn">--</b></div>
+      <div class="row">
+        <span>Burnout time</span>
+        <b class="vals"><span id="burnDur" class="dur"></span><span id="burnout">--</span></b>
+      </div>
+      <div class="row"><span>VFR (<span id="vfrLbl">-20</span> min)</span><b id="vfr">--</b></div>
+      <div class="row"><span>IFR (<span id="ifrLbl">-30</span> min)</span><b id="ifr">--</b></div>
+    </div>
+
+    <div class="disc">
+      Planning aid only. Verify all values against the aircraft technical manual and your unit SOP before use.
+    </div>
+  </section>
+
+  <!-- ========== CARGO SCREEN ========== -->
+  <section id="screen-cargo" class="hidden">
+
+    <!-- CARGO SETTINGS -->
+    <div id="cargoSettings" class="card hidden">
+      <strong>Cargo Settings</strong>
+      <div class="hint"> Change to match your needs.</div>
+
+      <div class="sub">Floor loading</div>
+      <div class="grid2">
+        <label>Floor limit per sq ft (Lbs)
+          <input id="cFloorFt" type="text" inputmode="decimal">
+        </label>
+        <label>Floor limit per sq in (Lbs)
+          <input id="cFloorIn" type="text" class="ro" readonly tabindex="-1">
+        </label>
+      </div>
+
+      <div class="sub">Restraint criteria in G's</div>
+      <div class="grid3">
+        <label>Fwd
+          <input id="cFwd" type="text" inputmode="decimal">
+        </label>
+        <label>Lat
+          <input id="cLat" type="text" inputmode="decimal">
+        </label>
+        <label>Aft
+          <input id="cAft" type="text" inputmode="decimal">
+        </label>
+      </div>
+
+      <div class="sub"></div>
+      <label>Ratchet Strap Rating (Lbs)
+        <input id="cStrap" type="text" inputmode="decimal">
+      </label>
+
+      <div id="cSetErr" class="err"></div>
+      <div class="btns">
+        <button id="cSave">Save</button>
+        <button id="cReset">Reset</button>
+        <button id="cClose">Close</button>
+      </div>
+    </div>
+
+    <!-- CARGO SIZE -->
+    <div class="card">
+      <div class="sub" style="margin-top:0;">Cargo Size</div>
+      <div class="grid2">
+        <label>Length (In)
+          <input id="cLen" type="text" inputmode="decimal">
+        </label>
+        <label>Width (In)
+          <input id="cWid" type="text" inputmode="decimal">
+        </label>
+      </div>
+      <label>Weight (Lbs)
+        <input id="cWt" type="text" inputmode="decimal">
+      </label>
+
+      <div id="cargoResult"></div>
+      <div id="cargoErr" class="err"></div>
+    </div>
+
+    <!-- SHORING (shown only when shoring is required) -->
+    <div id="shoringCard" class="card hidden">
+      <div class="sub" style="margin-top:0;">Shoring</div>
+      <label>Shoring thickness (In)
+        <input id="shThk" type="text" inputmode="decimal">
+      </label>
+      <div id="shDims" class="info"></div>
+
+      <label>Shoring weight (Lbs)
+        <input id="shWt" type="text" inputmode="decimal">
+      </label>
+
+      <div id="shResult"></div>
+      <div id="shErr" class="err"></div>
+    </div>
+
+    <!-- STRAPS REQUIRED (shown once a cargo weight is entered) -->
+    <div id="strapCard" class="card hidden">
+      <div class="sub" style="margin-top:0;">Straps Required</div>
+      <div id="strapLoad" class="info"></div>
+      <div class="row"><span>Fwd (<span id="gFwdLbl">12</span> G)</span><b id="sFwd">--</b></div>
+      <div class="row"><span>Lat (<span id="gLatLbl">8</span> G)</span><b id="sLat">--</b></div>
+      <div class="row" id="rowAft"><span>Aft (<span id="gAftLbl">3</span> G)</span><b id="sAft">--</b></div>
+      <!-- Shown in place of the Aft row when the Fwd/Aft cover note applies -->
+      <div class="row hidden" id="rowTotal"><span>Total straps (Fwd + Lat)</span><b id="sTotal">--</b></div>
+
+      <div class="sub">Strap angle check</div>
+
+      <label class="check">
+        <input id="aChkFwd" type="checkbox">
+        Check Fwd strap angle
+      </label>
+      <div id="aBoxFwd" class="hidden">
+        <div class="grid2">
+          <label>Tiedown to base (In)
+            <input id="aBaseFwd" type="text" inputmode="decimal">
+          </label>
+          <label>Tiedown to top (In)
+            <input id="aLenFwd" type="text" inputmode="decimal">
+          </label>
+        </div>
+        <div id="aResFwd"></div>
+        <div id="aErrFwd" class="err"></div>
+      </div>
+
+      <label class="check">
+        <input id="aChkLat" type="checkbox">
+        Check Lat strap angle
+      </label>
+      <div id="aBoxLat" class="hidden">
+        <div class="grid2">
+          <label>Tiedown to base (In)
+            <input id="aBaseLat" type="text" inputmode="decimal">
+          </label>
+          <label>Tiedown to top (In)
+            <input id="aLenLat" type="text" inputmode="decimal">
+          </label>
+        </div>
+        <div id="aResLat"></div>
+        <div id="aErrLat" class="err"></div>
+      </div>
+
+      <label class="check">
+        <input id="aChkAft" type="checkbox">
+        Check Aft strap angle
+      </label>
+      <div id="aBoxAft" class="hidden">
+        <div class="grid2">
+          <label>Tiedown to base (In)
+            <input id="aBaseAft" type="text" inputmode="decimal">
+          </label>
+          <label>Tiedown to top (In)
+            <input id="aLenAft" type="text" inputmode="decimal">
+          </label>
+        </div>
+        <div id="aResAft"></div>
+        <div id="aErrAft" class="err"></div>
+      </div>
+
+      <!-- Shown only when both Fwd and Aft angle checks are OK -->
+      <div id="coverNote" class="ok hidden">Fwd strap covers the Aft strap requirement.</div>
+    </div>
+
+    <div class="disc">
+      Planning aid only. Verify all values against the aircraft technical manual and your unit SOP before use.
+    </div>
+  </section>
+
+  <!-- ========== NOTES SCREEN ========== -->
+  <section id="screen-notes" class="hidden">
+
+    <!-- TAIL, FLIGHT HOURS, AND TORQUE CHECK BUTTON -->
+    <div class="card">
+      <div class="topRow">
+        <label>Tail Number
+          <input id="nTail" type="text" autocomplete="off">
+        </label>
+        <label>ACFT flight Hrs
+          <input id="nHrs" type="text" inputmode="decimal">
+        </label>
+        <button id="addTorque">+ Torque check</button>
+      </div>
+
+      <!-- Torque check lines are added here -->
+      <div id="torqueList"></div>
+    </div>
+
+    <!-- FREE NOTES -->
+    <div class="card">
+      <div class="sub" style="margin-top:0;">Your notes</div>
+      <textarea id="nNotes" rows="8"></textarea>
+    </div>
+    <div class="disc">
+      Planning aid only. Verify all values against the aircraft technical manual and your unit SOP before use.
+    </div>
+    <div class="disc">
+      Made by Austin "Gooch" G.
+    </div>
+  </section>
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<nav class="tabs">
+  <button data-screen="fuel" class="active">Fuel Check</button>
+  <button data-screen="cargo">Cargo</button>
+  <button data-screen="notes">Notes</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULTS = { vfr: 20, ifr: 30, manualFuelCheck: false };
+const MIN_SAMPLE = 15;
+
+let settings = loadSettings();
+
+// Stopwatch state. Saved to localStorage so a live sample survives reloads and app closes.
+const SW_KEY = 'stopwatchState';
+let running = false;
+let swStart = 0;             // Date.now() value when Start was pressed
+let swTimer = null;
+let stoppedMins = NaN;       // sample time captured when Stop is pressed
+
+// Last valid burnout result in minutes from now (null when no result)
+let lastBurnoutMin = null;
+
+// ---------- Screen navigation ----------
+
+const SCREEN_TITLES = { fuel: 'Fuel Check', cargo: 'Cargo', notes: 'Notes' };
+let currentScreen = 'fuel';
+
+function showScreen(name) {
+  currentScreen = name;
+  ['fuel', 'cargo', 'notes'].forEach(s => {
+    $('screen-' + s).classList.toggle('hidden', s !== name);
+  });
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === name);
+  });
+  $('pageTitle').textContent = SCREEN_TITLES[name];
+  // Notes title is centered; other screens keep the gear on the right
+  $('appHeader').classList.toggle('centered', name === 'notes');
+  // Gear opens settings for the active screen; Notes has none
+  $('gearBtn').classList.toggle('hidden', name === 'notes');
+  $('settings').classList.add('hidden');
+  $('cargoSettings').classList.add('hidden');
+}
+
+document.querySelectorAll('nav.tabs button').forEach(b => {
+  b.addEventListener('click', () => showScreen(b.dataset.screen));
+});
+
+// ---------- Fuel settings storage ----------
+
+function loadSettings() {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('fuelSettings') || '{}') };
+  } catch (e) {
+    return { ...DEFAULTS };
+  }
+}
+
+function saveSettingsToStorage() {
+  localStorage.setItem('fuelSettings', JSON.stringify(settings));
+}
+
+function applySettingsToLabels() {
+  $('vfrLbl').textContent = '-' + settings.vfr;
+  $('ifrLbl').textContent = '-' + settings.ifr;
+}
+
+// Manual mode: show the minutes field. Stopwatch mode: hide it and show the timer.
+function applyTimerMode() {
+  if (settings.manualFuelCheck) {
+    stopTimerSilently();
+    $('swSection').classList.add('hidden');
+    $('minsWrap').classList.remove('hidden');
+  } else {
+    $('swSection').classList.remove('hidden');
+    $('minsWrap').classList.add('hidden');
+  }
+  calc();
+}
+
+// Returns the sample minutes from whichever mode is active
+function getSampleMins() {
+  return settings.manualFuelCheck ? num('mins') : stoppedMins;
+}
+
+// Duration as "1hr 50min", rounded down for conservatism
+function fmtDuration(mins) {
+  const m = Math.floor(mins);
+  const h = Math.floor(m / 60);
+  return h + 'hr ' + (m % 60) + 'min';
+}
+
+function fmtClock(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+// Device clock time, 24-hour, plus the given number of minutes
+function clockTimePlus(mins) {
+  const d = new Date(Date.now() + Math.floor(mins) * 60000);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function num(id) {
+  const raw = $(id).value.trim();
+  return raw === '' ? NaN : parseFloat(raw);
+}
+
+// Redraws burnout duration and clock times from the current device time
+function renderTimes() {
+  if (lastBurnoutMin === null) return;
+
+  const vfrMin = lastBurnoutMin - settings.vfr;
+  const ifrMin = lastBurnoutMin - settings.ifr;
+
+  $('burnDur').textContent = fmtDuration(lastBurnoutMin);
+  $('burnout').textContent = clockTimePlus(lastBurnoutMin);
+  $('vfr').textContent = vfrMin <= 0 ? 'Below reserve' : clockTimePlus(vfrMin);
+  $('ifr').textContent = ifrMin <= 0 ? 'Below reserve' : clockTimePlus(ifrMin);
+}
+
+// ---------- Stopwatch ----------
+
+// Loads the saved stopwatch state. A reset or unreadable value starts clean.
+function loadStopwatch() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SW_KEY) || '{}');
+    const savedStart = Number(s.swStart);
+    running = s.running === true && isFinite(savedStart) && savedStart > 0;
+    swStart = running ? savedStart : 0;
+    stoppedMins = typeof s.stoppedMins === 'number' && isFinite(s.stoppedMins) ? s.stoppedMins : NaN;
+  } catch (e) {
+    running = false;
+    swStart = 0;
+    stoppedMins = NaN;
+  }
+}
+
+// Saves running state, start time, and the last completed sample
+function saveStopwatch() {
+  localStorage.setItem(SW_KEY, JSON.stringify({
+    running,
+    swStart,
+    stoppedMins: isNaN(stoppedMins) ? null : stoppedMins
+  }));
+}
+
+// Restores a live sample after a reload. Elapsed time comes from the saved start time.
+function resumeStopwatch() {
+  if (!running) return;
+  $('swBtn').textContent = 'Stop';
+  $('swBtn').classList.add('running');
+  tick();
+  swTimer = setInterval(tick, 250);
+}
+
+function tick() {
+  const elapsedMs = Date.now() - swStart;
+  $('clock').textContent = fmtClock(elapsedMs);
+  const elapsedMin = elapsedMs / 60000;
+  $('swWarn').textContent = elapsedMin < MIN_SAMPLE
+    ? 'Under ' + MIN_SAMPLE + ' minute minimum. Check requires 15 minutes.'
+    : '';
+}
+
+function stopTimerSilently() {
+  if (swTimer) clearInterval(swTimer);
+  swTimer = null;
+  running = false;
+  swStart = 0;
+  $('clock').textContent = '00:00';
+  $('swBtn').textContent = 'Start';
+  $('swBtn').classList.remove('running');
+  $('swWarn').textContent = '';
+  saveStopwatch();
+}
+
+function toggleTimer() {
+  if (!running) {
+    // START
+    running = true;
+    swStart = Date.now();
+    stoppedMins = NaN;
+    saveStopwatch();
+    $('swBtn').textContent = 'Stop';
+    $('swBtn').classList.add('running');
+    tick();
+    swTimer = setInterval(tick, 250);
+    calc();
+    return;
+  }
+
+  // STOP
+  const elapsedMin = (Date.now() - swStart) / 60000;
+
+  if (elapsedMin < MIN_SAMPLE) {
+    const ok = confirm(
+      'Only ' + elapsedMin.toFixed(1) + ' minutes have elapsed. ' +
+      'The minimum sample is ' + MIN_SAMPLE + ' minutes.\n\n' +
+      'End the sample anyway?'
+    );
+    if (!ok) return;   // keep running
+  }
+
+  stopTimerSilently();
+  stoppedMins = Math.round(elapsedMin * 100) / 100;   // 2 decimal minutes
+  saveStopwatch();
+  calc();
+}
+
+// ---------- Calculator ----------
+
+function calc() {
+  $('err').textContent = '';
+  $('warn').textContent = '';
+  lastBurnoutMin = null;
+  ['burn', 'burnout', 'vfr', 'ifr'].forEach(id => $(id).textContent = '--');
+  $('burnDur').textContent = '';
+
+  const start = num('start');
+  const end = num('end');
+  const mins = getSampleMins();
+  const total = num('total');
+
+  if ([start, end, mins].some(isNaN)) return;
+
+  // Sample checks (internal tanks only)
+  if (mins <= 0) { $('err').textContent = 'Sample time must be greater than 0.'; return; }
+  if (start <= 0) { $('err').textContent = 'Start fuel must be greater than 0.'; return; }
+  if (end < 0) { $('err').textContent = 'End fuel cannot be negative.'; return; }
+  if (end >= start) {
+    $('err').textContent = 'Internal end fuel must be less than internal start fuel. If fuel went up, refueling or crossfeed happened during the sample. Restart the sample.';
+    return;
+  }
+
+  // Total checks (burnout only)
+  if (!isNaN(total) && total < end) {
+    $('err').textContent = 'Total fuel cannot be less than internal end fuel. Check the entry.';
+    return;
+  }
+
+  const warnings = [];
+  if (mins < 15 || mins > 30) warnings.push('Sample is outside the 15 to 30 minute range.');
+  $('warn').innerHTML = warnings.join('<br>');
+
+  const rate = ((start - end) / mins) * 60;           // Lbs per hour, internal only
+  const remaining = isNaN(total) ? end : total;       // burnout only
+  lastBurnoutMin = (remaining / rate) * 60;
+
+  $('burn').textContent = Math.round(rate) + ' Lbs/Hr';
+  renderTimes();
+}
+
+// ---------- Fuel settings panel ----------
+
+function openFuelSettings() {
+  $('setVfr').value = settings.vfr;
+  $('setIfr').value = settings.ifr;
+  $('setManual').checked = settings.manualFuelCheck;
+  $('setErr').textContent = '';
+  $('settings').classList.remove('hidden');
+}
+
+$('closeSettings').onclick = () => $('settings').classList.add('hidden');
+$('saveSettings').onclick = () => {
+  const vfrRaw = $('setVfr').value.trim();
+  const ifrRaw = $('setIfr').value.trim();
+  const vfr = vfrRaw === '' ? DEFAULTS.vfr : parseFloat(vfrRaw);
+  const ifr = ifrRaw === '' ? DEFAULTS.ifr : parseFloat(ifrRaw);
+
+  if (!isFinite(vfr) || !isFinite(ifr)) {
+    $('setErr').textContent = 'Reserves must be numbers.';
+    return;
+  }
+  if (vfr < 0 || ifr < 0) {
+    $('setErr').textContent = 'Reserves cannot be negative. Enter 0 or more minutes.';
+    return;
+  }
+
+  const manualChanged = $('setManual').checked !== settings.manualFuelCheck;
+  settings = {
+    vfr,
+    ifr,
+    manualFuelCheck: $('setManual').checked
+  };
+  if (manualChanged) stoppedMins = NaN;   // a sample from the other mode no longer applies
+  saveSettingsToStorage();
+  saveStopwatch();
+  applySettingsToLabels();
+  applyTimerMode();
+  $('setErr').textContent = '';
+  $('settings').classList.add('hidden');
+};
+
+// ---------- Cargo settings ----------
+
+// UH-60 defaults
+const CARGO_DEFAULTS = { floorFt: 300, gFwd: 12, gLat: 8, gAft: 3, strapLbs: 5000 };
+let cargo = loadCargo();
+
+// Keeps only positive numbers from storage, falls back to defaults for anything else
+function loadCargo() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('cargoSettings') || '{}');
+    const out = { ...CARGO_DEFAULTS };
+    Object.keys(CARGO_DEFAULTS).forEach(k => {
+      const v = Number(saved[k]);
+      if (isFinite(v) && v > 0) out[k] = v;
+    });
+    return out;
+  } catch (e) {
+    return { ...CARGO_DEFAULTS };
+  }
+}
+
+// Floor limit in Lbs per square inch (floor limit per sq ft divided by 144)
+function floorLimitPerIn() {
+  return cargo.floorFt / 144;
+}
+
+// Read-only conversion shown in the settings panel
+function updateFloorPerIn() {
+  const ft = parseFloat($('cFloorFt').value);
+  $('cFloorIn').value = isFinite(ft) && ft > 0 ? (ft / 144).toFixed(2) : '';
+}
+
+// Fills every cargo field from the given values
+function fillCargoFields(values) {
+  $('cFloorFt').value = values.floorFt;
+  $('cFwd').value = values.gFwd;
+  $('cLat').value = values.gLat;
+  $('cAft').value = values.gAft;
+  $('cStrap').value = values.strapLbs;
+  updateFloorPerIn();
+}
+
+// Returns a positive number from a field, or null if invalid
+function parsePositive(id) {
+  const v = parseFloat($(id).value);
+  return isFinite(v) && v > 0 ? v : null;
+}
+
+function openCargoSettings() {
+  fillCargoFields(cargo);
+  $('cSetErr').textContent = '';
+  $('cargoSettings').classList.remove('hidden');
+}
+
+$('cFloorFt').addEventListener('input', updateFloorPerIn);
+
+$('cSave').onclick = () => {
+  const values = {
+    floorFt: parsePositive('cFloorFt'),
+    gFwd: parsePositive('cFwd'),
+    gLat: parsePositive('cLat'),
+    gAft: parsePositive('cAft'),
+    strapLbs: parsePositive('cStrap')
+  };
+  if (Object.values(values).some(v => v === null)) {
+    $('cSetErr').textContent = 'Enter a number greater than 0 in every field.';
+    return;
+  }
+  cargo = values;
+  localStorage.setItem('cargoSettings', JSON.stringify(cargo));
+  $('cSetErr').textContent = '';
+  $('cargoSettings').classList.add('hidden');
+  calcCargo();   // new limits may change the results
+};
+
+// Resets the fields to UH-60 values. Press Save to keep them.
+$('cReset').onclick = () => {
+  fillCargoFields(CARGO_DEFAULTS);
+  $('cSetErr').textContent = '';
+};
+
+$('cClose').onclick = () => {
+  $('cargoSettings').classList.add('hidden');
+  $('cSetErr').textContent = '';
+};
+
+// ---------- Cargo Size ----------
+
+// Rounds to two decimals for display, without floating-point noise
+function fmt2(n) {
+  return Number(n.toFixed(2)).toString();
+}
+
+function calcCargo() {
+  $('cargoResult').innerHTML = '';
+  $('cargoErr').textContent = '';
+  $('shoringCard').classList.add('hidden');
+
+  const L = num('cLen');
+  const W = num('cWid');
+  const Wt = num('cWt');
+
+  if (![L, W, Wt].some(isNaN)) {
+    if (L <= 0 || W <= 0 || Wt <= 0) {
+      $('cargoErr').textContent = 'Length, width, and weight must be greater than 0.';
+    } else {
+      const psi = Wt / (L * W);          // Lbs per square inch on the floor
+      const limit = floorLimitPerIn();
+
+      // Equal to the limit also needs shoring, matching the shoring check
+      if (psi >= limit) {
+        $('cargoResult').innerHTML =
+          '<div class="bad">Shoring required</div>' +
+          '<div class="info">Floor load ' + fmt2(psi) + ' Lbs/sq in. Limit ' + fmt2(limit) + ' Lbs/sq in.</div>';
+        $('shoringCard').classList.remove('hidden');
+      } else {
+        $('cargoResult').innerHTML =
+          '<div class="ok">No shoring required</div>' +
+          '<div class="info">Floor load ' + fmt2(psi) + ' Lbs/sq in. Limit ' + fmt2(limit) + ' Lbs/sq in.</div>';
+      }
+    }
+  }
+
+  calcShoring();   // always runs so shoring and straps stay in sync
+}
+
+// ---------- Shoring ----------
+
+function calcShoring() {
+  shoringBody();
+  calcStraps();
+}
+
+function shoringBody() {
+  $('shDims').textContent = '';
+  $('shResult').innerHTML = '';
+  $('shErr').textContent = '';
+
+  const L = num('cLen');
+  const W = num('cWid');
+  const Wt = num('cWt');
+  const thk = num('shThk');
+
+  if ([L, W, Wt].some(isNaN) || L <= 0 || W <= 0 || Wt <= 0) return;
+  if (isNaN(thk)) return;
+
+  if (thk <= 0) {
+    $('shErr').textContent = 'Shoring thickness must be greater than 0.';
+    return;
+  }
+
+  // Overall footprint with shoring on all sides
+  const newL = L + 2 * thk;
+  const newW = W + 2 * thk;
+  $('shDims').textContent =
+    'Overall size required: ' + fmt2(newL) + ' in x ' + fmt2(newW) + ' in';
+
+  const shWt = num('shWt');
+  if (isNaN(shWt)) return;
+
+  if (shWt < 0) {
+    $('shErr').textContent = 'Shoring weight cannot be negative.';
+    return;
+  }
+
+  const totalWt = Wt + shWt;
+  const newPsi = totalWt / (newL * newW);
+  const limit = floorLimitPerIn();
+
+  // Shoring must come in under the limit. Equal to the limit counts as failing.
+  if (newPsi < limit) {
+    $('shResult').innerHTML =
+      '<div class="ok">Shoring works</div>' +
+      '<div class="info">Total ' + fmt2(totalWt) + ' Lbs over ' + fmt2(newL) + ' x ' + fmt2(newW) +
+      ' in gives ' + fmt2(newPsi) + ' Lbs/sq in. Limit ' + fmt2(limit) + ' Lbs/sq in.</div>';
+  } else {
+    $('shResult').innerHTML =
+      '<div class="bad">Shoring does not work</div>' +
+      '<div class="info">Total ' + fmt2(totalWt) + ' Lbs over ' + fmt2(newL) + ' x ' + fmt2(newW) +
+      ' in gives ' + fmt2(newPsi) + ' Lbs/sq in. Limit ' + fmt2(limit) + ' Lbs/sq in.</div>';
+  }
+}
+
+// ---------- Straps Required ----------
+
+// Load, strap counts, and angle results from the latest calculation
+// angleOk per direction: true = angle OK, false = extra strap needed, null = not checked or incomplete
+let strapState = { load: 0, counts: { Fwd: 0, Lat: 0, Aft: 0 }, angleOk: { Fwd: null, Lat: null, Aft: null } };
+
+// Straps needed for one direction: load x G divided by rated strap limit, rounded up
+function strapsFor(load, g) {
+  return Math.ceil(load * g / cargo.strapLbs - 1e-9);
+}
+
+function plural(n) {
+  return n + (n === 1 ? ' strap' : ' straps');
+}
+
+function calcStraps() {
+  const Wt = num('cWt');
+
+  if (isNaN(Wt) || Wt <= 0) {
+    $('strapCard').classList.add('hidden');
+    return;
+  }
+  $('strapCard').classList.remove('hidden');
+
+  // Include shoring weight in the load when the shoring section is active
+  const shVisible = !$('shoringCard').classList.contains('hidden');
+  const shWt = num('shWt');
+  const shAdd = shVisible && isFinite(shWt) && shWt > 0 ? shWt : 0;
+  const load = Wt + shAdd;
+
+  strapState.load = load;
+  strapState.counts = {
+    Fwd: strapsFor(load, cargo.gFwd),
+    Lat: strapsFor(load, cargo.gLat),
+    Aft: strapsFor(load, cargo.gAft)
+  };
+
+  $('strapLoad').textContent = 'Load used: ' + fmt2(load) + ' Lbs' +
+    (shAdd ? ' (cargo + shoring)' : '');
+
+  $('gFwdLbl').textContent = cargo.gFwd;
+  $('gLatLbl').textContent = cargo.gLat;
+  $('gAftLbl').textContent = cargo.gAft;
+
+  $('sFwd').textContent = plural(strapState.counts.Fwd);
+  $('sLat').textContent = plural(strapState.counts.Lat);
+  $('sAft').textContent = plural(strapState.counts.Aft);
+
+  ['Fwd', 'Lat', 'Aft'].forEach(calcAngle);
+  updateCoverNote();
+}
+
+// ---------- Strap angle check ----------
+
+// Effectiveness = tiedown to base / strap length (tiedown to top of cargo).
+// Effective capacity per strap = rated strap limit x effectiveness.
+function calcAngle(d) {
+  strapState.angleOk[d] = null;
+
+  const checked = $('aChk' + d).checked;
+  $('aBox' + d).classList.toggle('hidden', !checked);
+  $('aRes' + d).innerHTML = '';
+  $('aErr' + d).textContent = '';
+
+  if (!checked || $('strapCard').classList.contains('hidden')) return;
+
+  const base = num('aBase' + d);
+  const len = num('aLen' + d);
+  if (isNaN(base) || isNaN(len)) return;
+
+  if (base <= 0 || len <= 0) {
+    $('aErr' + d).textContent = 'Lengths must be greater than 0.';
+    return;
+  }
+  if (base > len) {
+    $('aErr' + d).textContent = 'Tiedown to base cannot be longer than the strap.';
+    return;
+  }
+
+  const eff = base / len;
+  const capacity = cargo.strapLbs * eff;
+  const g = cargo['g' + d];
+  const needed = Math.ceil(strapState.load * g / capacity - 1e-9);
+  const listed = strapState.counts[d];
+
+  const detail = 'Effectiveness ' + fmt2(eff) + '. Effective capacity ' +
+    Math.round(capacity) + ' Lbs per strap.';
+
+  if (needed > listed) {
+    strapState.angleOk[d] = false;
+    $('aRes' + d).innerHTML =
+      '<div class="bad">Additional strap required</div>' +
+      '<div class="info">' + detail + ' ' + plural(needed) + ' needed at this angle (' +
+      (needed - listed) + ' more than ' + listed + ' listed).</div>';
+  } else {
+    strapState.angleOk[d] = true;
+    $('aRes' + d).innerHTML =
+      '<div class="ok">Angle OK</div>' +
+      '<div class="info">' + detail + ' ' + plural(listed) + ' is enough.</div>';
+  }
+}
+
+// Shows the Fwd covers Aft note only when both the Fwd and Aft angle checks are on and OK.
+// When that applies, the Aft row is replaced by a total of Fwd + Lat straps.
+function updateCoverNote() {
+  const show =
+    !$('strapCard').classList.contains('hidden') &&
+    $('aChkFwd').checked && $('aChkAft').checked &&
+    strapState.angleOk.Fwd === true && strapState.angleOk.Aft === true;
+
+  $('coverNote').classList.toggle('hidden', !show);
+  $('rowAft').classList.toggle('hidden', show);
+  $('rowTotal').classList.toggle('hidden', !show);
+  $('sTotal').textContent = plural(strapState.counts.Fwd + strapState.counts.Lat);
+}
+
+['Fwd', 'Lat', 'Aft'].forEach(d => {
+  $('aChk' + d).addEventListener('change', () => {
+    calcAngle(d);
+    updateCoverNote();
+  });
+  ['aBase', 'aLen'].forEach(p => $(p + d).addEventListener('input', () => {
+    calcAngle(d);
+    updateCoverNote();
+  }));
+});
+
+// ---------- Notes ----------
+
+// Saved notes: tail number, ACFT flight hours, torque checks, and free-form notes
+let notesData = loadNotes();
+
+// Loads saved notes. Older torque check entries are converted to the current fields.
+function loadNotes() {
+  try {
+    const s = JSON.parse(localStorage.getItem('notesData') || '{}');
+    return {
+      tail: typeof s.tail === 'string' ? s.tail : '',
+      acft: typeof s.acft === 'string' ? s.acft : '',
+      checks: Array.isArray(s.checks)
+        ? s.checks.map((c, i) => ({
+            title: typeof (c && c.title) === 'string' ? c.title : String(i + 1),
+            dueAt: String((c && (c.dueAt ?? c.start)) ?? ''),
+            endAt: String((c && (c.endAt ?? c.end)) ?? ''),
+            min: !!(c && c.min === true)
+          }))
+        : [],
+      notes: typeof s.notes === 'string' ? s.notes : ''
+    };
+  } catch (e) {
+    return { tail: '', acft: '', checks: [], notes: '' };
+  }
+}
+
+function saveNotes() {
+  localStorage.setItem('notesData', JSON.stringify(notesData));
+}
+
+// Hours till due for one target = entered ACFT hours minus current ACFT flight hours. Negative means overdue.
+function diffFor(target) {
+  const t = parseFloat(target);
+  const h = parseFloat(notesData.acft);
+  if (!isFinite(t) || !isFinite(h)) return null;
+  return t - h;
+}
+
+// Readout text for one target: hours remaining, or overdue amount
+function torqueReadout(target) {
+  const diff = diffFor(target);
+  if (diff === null) return 'Hrs till due: --';
+  return diff >= 0
+    ? 'Hrs till due: ' + fmt2(diff) + ' Hrs'
+    : 'Overdue by ' + fmt2(-diff) + ' Hrs';
+}
+
+// Minimized summary: closest and farthest values, joined with " : ".
+// Overdue values are negative, so they sort first.
+function summaryRange(c) {
+  const front = diffFor(c.dueAt);
+  const back = diffFor(c.endAt);
+  const vals = [front, back].filter(v => v !== null).sort((a, b) => a - b);
+  if (vals.length === 0) return '--';
+  return vals.map(fmt2).join(' : ') + ' Hrs';
+}
+
+// Shows the expanded or minimized view and updates the Minimize/Expand label
+function applyMinState(el, c) {
+  el.querySelector('[data-part="body"]').classList.toggle('hidden', c.min);
+  el.querySelector('[data-part="label"]').classList.toggle('hidden', c.min);
+  el.querySelector('[data-part="sum"]').classList.toggle('hidden', !c.min);
+  el.querySelector('.tqMin').textContent = c.min ? 'Expand' : 'Minimize';
+}
+
+// Updates the readouts and minimized summary on one torque check line
+function refreshTorqueLine(el, c) {
+  el.querySelector('[data-out="due"]').textContent = torqueReadout(c.dueAt);
+  el.querySelector('[data-out="end"]').textContent = torqueReadout(c.endAt);
+  el.querySelector('[data-out="sum"]').textContent = 'TQ Check: ' + summaryRange(c);
+  applyMinState(el, c);
+}
+
+// Refreshes every torque check readout, for example after the flight hours change
+function refreshAllTorque() {
+  $('torqueList').querySelectorAll('.tq').forEach((el, i) => {
+    refreshTorqueLine(el, notesData.checks[i]);
+  });
+}
+
+// Builds one torque check line bound to the saved entry at index i
+function buildTorqueLine(i) {
+  const c = notesData.checks[i];
+  const el = document.createElement('div');
+  el.className = 'tq';
+  el.innerHTML =
+    '<div class="tqHead">' +
+      '<span class="tqLabel" data-part="label">Torque check ' +
+        '<input type="text" class="tqTitle" data-k="title" placeholder="Front side window to Back Side window">' +
+      '</span>' +
+      '<span class="tqSum" data-part="sum" data-out="sum"></span>' +
+      '<button type="button" class="tqMin"></button>' +
+    '</div>' +
+    '<div data-part="body">' +
+      '<div class="grid2 tqRow">' +
+        '<div>' +
+          '<label>Due at ACFT Hrs<input type="text" inputmode="decimal" data-k="dueAt"></label>' +
+          '<div class="info" data-out="due"></div>' +
+        '</div>' +
+        '<div>' +
+          '<label>Ends at ACFT Hrs<input type="text" inputmode="decimal" data-k="endAt"></label>' +
+          '<div class="info" data-out="end"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tqFoot"><button type="button" class="tqDel">Remove</button></div>' +
+    '</div>';
+
+  ['title', 'dueAt', 'endAt'].forEach(k => {
+    const input = el.querySelector('[data-k="' + k + '"]');
+    input.value = c[k];
+    input.addEventListener('input', () => {
+      c[k] = input.value;
+      saveNotes();
+      refreshTorqueLine(el, c);
+    });
+  });
+
+  // Minimize or expand this line. Saved, so it survives a reload.
+  el.querySelector('.tqMin').onclick = () => {
+    c.min = !c.min;
+    saveNotes();
+    renderTorque();
+  };
+
+  // Removal is only available on the expanded line and needs confirmation
+  el.querySelector('.tqDel').onclick = () => {
+    const name = c.title || String(i + 1);
+    if (!confirm('Remove torque check "' + name + '"? This cannot be undone.')) return;
+    notesData.checks.splice(i, 1);
+    saveNotes();
+    renderTorque();
+  };
+
+  return el;
+}
+
+// Redraws every torque check line from saved data
+function renderTorque() {
+  const list = $('torqueList');
+  list.innerHTML = '';
+  notesData.checks.forEach((c, i) => {
+    const el = buildTorqueLine(i);
+    list.appendChild(el);
+    refreshTorqueLine(el, c);
+  });
+}
+
+// Adds a torque check line numbered by its position and puts the cursor in its Due at ACFT Hrs field
+function addTorqueCheck() {
+  notesData.checks.push({ title: String(notesData.checks.length + 1), dueAt: '', endAt: '', min: false });
+  saveNotes();
+  renderTorque();
+  const lines = $('torqueList').querySelectorAll('.tq');
+  const last = lines[lines.length - 1];
+  if (last) last.querySelector('[data-k="dueAt"]').focus();
+}
+
+// ---------- Gear button ----------
+
+$('gearBtn').onclick = () => {
+  if (currentScreen === 'cargo') {
+    $('cargoSettings').classList.contains('hidden') ? openCargoSettings() : $('cargoSettings').classList.add('hidden');
+  } else if (currentScreen === 'fuel') {
+    $('settings').classList.contains('hidden') ? openFuelSettings() : $('settings').classList.add('hidden');
+  }
+};
+
+// ---------- Wiring ----------
+
+$('swBtn').onclick = toggleTimer;
+['start', 'end', 'mins', 'total'].forEach(id => $(id).addEventListener('input', calc));
+['cLen', 'cWid', 'cWt'].forEach(id => $(id).addEventListener('input', calcCargo));
+['shThk', 'shWt'].forEach(id => $(id).addEventListener('input', calcShoring));
+
+$('nTail').value = notesData.tail;
+$('nHrs').value = notesData.acft;
+$('nNotes').value = notesData.notes;
+$('nTail').addEventListener('input', e => { notesData.tail = e.target.value; saveNotes(); });
+$('nHrs').addEventListener('input', e => {
+  notesData.acft = e.target.value;
+  saveNotes();
+  refreshAllTorque();
+});
+$('nNotes').addEventListener('input', e => { notesData.notes = e.target.value; saveNotes(); });
+$('addTorque').onclick = addTorqueCheck;
+renderTorque();
+
+setInterval(renderTimes, 1000);   // keep clock times current
+applySettingsToLabels();
+loadStopwatch();      // restore any live or completed sample
+resumeStopwatch();    // resume the clock if a sample was running
+applyTimerMode();     // manual mode clears any stopwatch state
+calcCargo();
+showScreen('fuel');
+
+// ---------- Service worker (offline support) ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
