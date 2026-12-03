@@ -1,4 +1,4 @@
-const CACHE = 'crewchief-v2';
+const CACHE = 'crewchief-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -27,18 +27,32 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Fetch: network first, so online users always get the latest version.
-// Falls back to the cached copy when offline.
+// Fetch: network first so online users get the latest version.
+// If the network is slow or fails, use the cached copy.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
-  event.respondWith(
+  event.respondWith(new Promise(resolve => {
+    const fromCache = () =>
+      caches.match(event.request, { ignoreSearch: true });
+
+    // After 4 seconds, use the cached copy if there is one
+    const timer = setTimeout(() => {
+      fromCache().then(hit => { if (hit) resolve(hit); });
+    }, 4000);
+
     fetch(event.request)
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        return response;
+        clearTimeout(timer);
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        }
+        resolve(response);
       })
-      .catch(() => caches.match(event.request))
-  );
+      .catch(() => {
+        clearTimeout(timer);
+        fromCache().then(hit => resolve(hit || Response.error()));
+      });
+  }));
 });
