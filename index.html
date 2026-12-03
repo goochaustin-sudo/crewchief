@@ -1123,6 +1123,55 @@ $('nNotes').addEventListener('input', e => { notesData.notes = e.target.value; s
 $('addTorque').onclick = addTorqueCheck;
 renderTorque();
 
+// ---------- Keep calculator inputs through a reload ----------
+const INPUT_KEY = 'calcInputs';
+const FUEL_MAX_AGE_MS = 2 * 60 * 60 * 1000;    // fuel numbers kept for 2 hours
+const CARGO_MAX_AGE_MS = 6 * 60 * 60 * 1000;   // cargo numbers kept for 6 hours
+const FUEL_FIELDS = ['start', 'end', 'mins', 'total'];
+const CARGO_FIELDS = ['cLen', 'cWid', 'cWt', 'shThk', 'shWt',
+  'aBaseFwd', 'aLenFwd', 'aBaseLat', 'aLenLat', 'aBaseAft', 'aLenAft'];
+const CARGO_CHECKS = ['aChkFwd', 'aChkLat', 'aChkAft'];
+
+function readSaved() {
+  try { return JSON.parse(localStorage.getItem(INPUT_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+
+function writeSaved(d) {
+  try { localStorage.setItem(INPUT_KEY, JSON.stringify(d)); } catch (e) {}
+}
+
+function saveFuel() {
+  const d = readSaved();
+  d.fuel = { t: Date.now(), f: {} };
+  FUEL_FIELDS.forEach(id => d.fuel.f[id] = $(id).value);
+  writeSaved(d);
+}
+
+function saveCargo() {
+  const d = readSaved();
+  d.cargo = { t: Date.now(), f: {}, c: {} };
+  CARGO_FIELDS.forEach(id => d.cargo.f[id] = $(id).value);
+  CARGO_CHECKS.forEach(id => d.cargo.c[id] = $(id).checked);
+  writeSaved(d);
+}
+
+function restoreInputs() {
+  const d = readSaved();
+  if (d.fuel && Date.now() - d.fuel.t <= FUEL_MAX_AGE_MS) {
+    FUEL_FIELDS.forEach(id => { if (typeof d.fuel.f[id] === 'string') $(id).value = d.fuel.f[id]; });
+  }
+  if (d.cargo && Date.now() - d.cargo.t <= CARGO_MAX_AGE_MS) {
+    CARGO_FIELDS.forEach(id => { if (typeof d.cargo.f[id] === 'string') $(id).value = d.cargo.f[id]; });
+    CARGO_CHECKS.forEach(id => { $(id).checked = d.cargo.c[id] === true; });
+  }
+}
+
+restoreInputs();
+FUEL_FIELDS.forEach(id => $(id).addEventListener('input', saveFuel));
+CARGO_FIELDS.forEach(id => $(id).addEventListener('input', saveCargo));
+CARGO_CHECKS.forEach(id => $(id).addEventListener('change', saveCargo));
+  
 setInterval(renderTimes, 1000);   // keep clock times current
 applySettingsToLabels();
 loadStopwatch();      // restore any live or completed sample
